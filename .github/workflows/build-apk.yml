@@ -1,4 +1,4 @@
-name: Build SL-1210 APK
+name: Build SL-1210 DJ Studio (Android APK + Windows EXE)
 
 on:
   push:
@@ -6,20 +6,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android:
+    name: Build Android APK
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Estrai progetto dallo ZIP
+      - name: Unpack update ZIP if present in repo root
         run: |
-          mkdir -p progetto
-          ZIP_FILE=$(ls *.zip | head -n 1)
-          echo "Estraggo: $ZIP_FILE"
-          unzip -o "$ZIP_FILE" -d progetto
+          if [ ! -f "app/build.gradle.kts" ]; then
+            LATEST_ZIP=$(ls -1 sl1210_v*_update.zip 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$LATEST_ZIP" ]; then
+              echo "Unpacking $LATEST_ZIP..."
+              unzip -o "$LATEST_ZIP" -d .
+            fi
+          fi
 
-      - name: Setup JDK 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
@@ -30,18 +35,57 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Compila APK
-        working-directory: progetto
+      - name: Build Signed Update APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Prepara APK
+      - name: Prepare APK Artifact
         run: |
           mkdir -p dist
-          cp progetto/app/build/outputs/apk/debug/app-debug.apk dist/Technics-SL1210-DJ-Studio-AI.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Technics-SL1210-DJ-Studio-AI.apk
 
-      - name: Carica APK scaricabile
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Technics-SL1210-DJ-Studio-AI-APK
+          name: Technics-SL1210-DJ-Studio-Android-APK
           path: dist/Technics-SL1210-DJ-Studio-AI.apk
-          
+          retention-days: 30
+
+  build-windows:
+    name: Build Windows 64-bit EXE (Portable + Setup)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack update ZIP if present in repo root
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "desktop/package.json")) {
+            $zips = Get-ChildItem -Filter "sl1210_v*_update.zip" | Sort-Object Name
+            if ($zips.Count -gt 0) {
+              $latest = $zips[-1].FullName
+              Write-Host "Unpacking $latest..."
+              Expand-Archive -Path $latest -DestinationPath "." -Force
+            }
+          }
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Electron & Build Windows EXE
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:win
+
+      - name: Upload Windows EXE Artifacts (Portable + Setup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Technics-SL1210-DJ-Studio-Windows-EXE
+          path: |
+            desktop/dist-win/Technics-SL1210-DJ-Studio-Portable.exe
+            desktop/dist-win/Technics-SL1210-DJ-Studio-Setup.exe
+          retention-days: 30
