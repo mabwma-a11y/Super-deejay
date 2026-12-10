@@ -16,11 +16,15 @@ jobs:
 
       - name: Unpack update ZIP if present in repo root
         run: |
-          if [ ! -f "app/build.gradle.kts" ]; then
-            LATEST_ZIP=$(ls -1 sl1210_v*.zip: >/dev/null | sort -V | tail -n 1 || true)
+          if [ ! -f "settings.gradle.kts" ] || [ ! -f "app/build.gradle.kts" ]; then
+            LATEST_ZIP=$(ls -1 *.zip 2>/dev/null | sort -V | tail -n 1 || true)
             if [ -n "$LATEST_ZIP" ]; then
               echo "Unpacking $LATEST_ZIP..."
               unzip -o "$LATEST_ZIP" -d .
+            else
+              echo "ERRORE: Nessun file .zip trovato nella root del repository!"
+              ls -la
+              exit 1
             fi
           fi
 
@@ -62,11 +66,15 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "desktop/package.json")) {
-            $zips = Get-ChildItem -Filter "sl1210_v*.zip" | Sort-Object Name
+            $zips = Get-ChildItem -Filter "*.zip" | Sort-Object Name
             if ($zips.Count -gt 0) {
               $latest = $zips[-1].FullName
               Write-Host "Unpacking $latest..."
               Expand-Archive -Path $latest -DestinationPath "." -Force
+            } else {
+              Write-Error "ERRORE: Nessun file .zip trovato nella root del repository!"
+              Get-ChildItem
+              exit 1
             }
           }
 
@@ -101,10 +109,14 @@ jobs:
       - name: Unpack update ZIP if present in repo root
         run: |
           if [ ! -f "desktop/package.json" ]; then
-            LATEST_ZIP=$(ls -1 sl1210_v*.zip >/dev/null | sort -V | tail -n 1 || true)
+            LATEST_ZIP=$(ls -1 *.zip 2>/dev/null | sort -V | tail -n 1 || true)
             if [ -n "$LATEST_ZIP" ]; then
               echo "Unpacking $LATEST_ZIP..."
               unzip -o "$LATEST_ZIP" -d .
+            else
+              echo "ERRORE: Nessun file .zip trovato nella root del repository!"
+              ls -la
+              exit 1
             fi
           fi
 
