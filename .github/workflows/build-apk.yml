@@ -17,7 +17,7 @@ jobs:
       - name: Unpack update ZIP if present in repo root
         run: |
           if [ ! -f "app/build.gradle.kts" ]; then
-            LATEST_ZIP=$(ls -1 sl1210_v*_update.zip 2>/dev/null | sort -V | tail -n 1 || true)
+            LATEST_ZIP=$(ls -1 sl1210_v*.zip: 2>/dev/null | sort -V | tail -n 1 || true)
             if [ -n "$LATEST_ZIP" ]; then
               echo "Unpacking $LATEST_ZIP..."
               unzip -o "$LATEST_ZIP" -d .
@@ -62,7 +62,7 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "desktop/package.json")) {
-            $zips = Get-ChildItem -Filter "sl1210_v*_update.zip" | Sort-Object Name
+            $zips = Get-ChildItem -Filter "sl1210_v*.zip" | Sort-Object Name
             if ($zips.Count -gt 0) {
               $latest = $zips[-1].FullName
               Write-Host "Unpacking $latest..."
@@ -101,7 +101,7 @@ jobs:
       - name: Unpack update ZIP if present in repo root
         run: |
           if [ ! -f "desktop/package.json" ]; then
-            LATEST_ZIP=$(ls -1 sl1210_v*_update.zip 2>/dev/null | sort -V | tail -n 1 || true)
+            LATEST_ZIP=$(ls -1 sl1210_v*.zip >/dev/null | sort -V | tail -n 1 || true)
             if [ -n "$LATEST_ZIP" ]; then
               echo "Unpacking $LATEST_ZIP..."
               unzip -o "$LATEST_ZIP" -d .
