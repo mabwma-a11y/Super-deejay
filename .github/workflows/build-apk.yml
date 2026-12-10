@@ -17,7 +17,7 @@ jobs:
       - name: Unpack update ZIP if present in repo root
         run: |
           if [ ! -f "app/build.gradle.kts" ]; then
-            LATEST_ZIP=$(ls -1 sl1210_v*.zip: 2>/dev/null | sort -V | tail -n 1 || true)
+            LATEST_ZIP=$(ls -1 sl1210_v*.zip: >/dev/null | sort -V | tail -n 1 || true)
             if [ -n "$LATEST_ZIP" ]; then
               echo "Unpacking $LATEST_ZIP..."
               unzip -o "$LATEST_ZIP" -d .
