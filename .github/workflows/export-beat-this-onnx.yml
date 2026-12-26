@@ -1,1 +1,72 @@
+name: Export Beat This! AI ONNX Models (Fast 8.5 MB + Full SOTA 78 MB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      checkpoint:
+        description: 'Modello CPJKU Beat This! da esportare'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - final0
+          - small0
+
+permissions:
+  contents: write
+
+jobs:
+  export-beat-this:
+    name: Export Beat This! SOTA ONNX
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack update ZIP if needed
+        run: |
+          if [ ! -f "desktop/export_beat_this_onnx.py" ]; then
+            LATEST_ZIP=$(ls -1 *.zip 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$LATEST_ZIP" ]; then
+              unzip -o "$LATEST_ZIP" -d .
+            fi
+          fi
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyTorch CPU, CPJKU Beat This! & ONNX Runtime
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install einops soxr rotary-embedding-torch onnx onnxruntime
+          pip install git+https://github.com/CPJKU/beat_this.git
+
+      - name: Export & Verify Beat This! ONNX (small0 + final0 FULL SOTA)
+        run: |
+          mkdir -p beat_dist
+          CHOICE="${{ inputs.checkpoint || 'both' }}"
+          if [ "$CHOICE" = "both" ] || [ "$CHOICE" = "small0" ]; then
+            python desktop/export_beat_this_onnx.py --checkpoint small0 --out-dir beat_dist
+          fi
+          if [ "$CHOICE" = "both" ] || [ "$CHOICE" = "final0" ]; then
+            python desktop/export_beat_this_onnx.py --checkpoint final0 --out-dir beat_dist
+          fi
+          ls -lh beat_dist
+
+      - name: Publish to GitHub Release (beat-this-models)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beat-this-models
+          name: Beat This! AI SOTA ONNX Models (SL-1210 / Pioneer CDJ-3000)
+          body: |
+            Modelli ufficiali **CPJKU Beat This! AI ONNX**:
+            - `beat_this_small0.onnx` (~8.5 MB · Veloce)
+            - `beat_this_final0.onnx` (~78 MB · FULL SOTA)
+          files: |
+            beat_dist/*.onnx
 
